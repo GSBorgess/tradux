@@ -1,0 +1,15 @@
+{
+  "name": "tradutor-de-tela",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}
