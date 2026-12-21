@@ -19,8 +19,8 @@ description: "Tarefas executáveis para a funcionalidade de tradução de seleç
 - [X] T001 Criar o workspace npm com workspaces para `apps/desktop`, `apps/api` e `packages/contracts` em `package.json`
 - [X] T002 [P] Configurar TypeScript estrito e referências dos pacotes em `tsconfig.json`
 - [X] T003 [P] Configurar Vite, Electron e electron-builder para o aplicativo Windows em `apps/desktop/package.json` e `apps/desktop/vite.config.ts`
-- [ ] T004 [P] Configurar scripts e dependências do serviço Fastify em `apps/api/package.json` e `apps/api/tsconfig.json`
-- [ ] T005 [P] Configurar o pacote compartilhado Zod em `packages/contracts/package.json` e `packages/contracts/tsconfig.json`
+- [X] T004 [P] Configurar scripts e dependências do serviço Fastify em `apps/api/package.json` e `apps/api/tsconfig.json`
+- [X] T005 [P] Configurar o pacote compartilhado Zod em `packages/contracts/package.json` e `packages/contracts/tsconfig.json`
 - [ ] T006 [P] Criar o projeto auxiliar Windows UI Automation para .NET 10 em `native/windows-selection-bridge/windows-selection-bridge.csproj`
 
 ## Fase 2: Fundacional (Pré-requisitos Bloqueantes)
