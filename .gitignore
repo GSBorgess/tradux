@@ -2,6 +2,8 @@ node_modules/
 dist/
 build/
 release/
+**/bin/
+**/obj/
 coverage/
 *.tsbuildinfo
 *.log
