@@ -8,6 +8,7 @@
     "build": "tsc -b",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "pretest": "npm run prisma:generate",
     "test": "vitest run",
     "test:watch": "vitest",
     "prisma:generate": "prisma generate",
@@ -16,6 +17,7 @@
   "dependencies": {
     "@fastify/multipart": "^10.1.10",
     "@fastify/rate-limit": "^11.3.1",
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tradutor/contracts": "^0.1.0",
     "deepl-node": "^2.1.0",
