@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EstadoReservaDeCota {
+  reservada
+  consumida
+  liberada
+
+  @@map("estado_reserva_de_cota")
+}
+
+model CotaAnonima {
+  /// HMAC do identificador do Windows; o valor bruto não é persistido.
+  hashDispositivoWindows String          @db.VarChar(64)
+  dataUtc                DateTime        @db.Date
+  /// As migrações SQL impõem o intervalo de 0 a 20 e o limite combinado da cota.
+  traducoesConcluidas    Int             @default(0)
+  reservasAtivas         Int             @default(0)
+  atualizadoEm           DateTime        @updatedAt @db.Timestamptz(3)
+  reservas               ReservaDeCota[]
+
+  @@id([hashDispositivoWindows, dataUtc])
+  @@index([dataUtc])
+  @@map("cotas_anonimas")
+}
+
+model ReservaDeCota {
+  id                     String              @id @default(uuid()) @db.Uuid
+  hashDispositivoWindows String              @db.VarChar(64)
+  dataUtc                DateTime            @db.Date
+  estado                 EstadoReservaDeCota @default(reservada)
+  criadoEm               DateTime            @default(now()) @db.Timestamptz(3)
+  expiraEm               DateTime            @db.Timestamptz(3)
+  cota                   CotaAnonima         @relation(fields: [hashDispositivoWindows, dataUtc], references: [hashDispositivoWindows, dataUtc], onDelete: Cascade)
+
+  @@index([hashDispositivoWindows, dataUtc, estado])
+  @@index([estado, expiraEm])
+  @@map("reservas_de_cota")
+}
