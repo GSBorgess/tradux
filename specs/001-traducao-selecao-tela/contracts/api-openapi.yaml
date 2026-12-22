@@ -1,0 +1,252 @@
+openapi: 3.1.0
+info:
+  title: API de Tradução de Seleção na Tela
+  version: 1.0.0
+  description: >-
+    API anônima para tradução e OCR. Nenhum texto, imagem ou resultado é
+    persistido. O MachineGuid do Windows é usado somente para aplicar a cota
+    diária; a API armazena apenas seu HMAC e nunca registra o valor bruto.
+servers:
+  - url: https://api.tradux.example
+    description: URL ilustrativa; substituir pela URL de produção.
+paths:
+  /saude:
+    get:
+      operationId: verificarSaude
+      summary: Verifica a disponibilidade da API
+      responses:
+        "200":
+          description: Serviço disponível.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [estado]
+                properties:
+                  estado:
+                    type: string
+                    const: ok
+        "503":
+          $ref: "#/components/responses/Indisponivel"
+  /v1/cota:
+    get:
+      operationId: consultarCota
+      summary: Consulta a cota anônima diária
+      parameters:
+        - $ref: "#/components/parameters/IdDispositivoAnonimo"
+      responses:
+        "200":
+          description: Limite e uso restante para a janela UTC atual.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cota"
+        "400":
+          $ref: "#/components/responses/RequisicaoInvalida"
+        "429":
+          $ref: "#/components/responses/LimiteRequisicoes"
+        "503":
+          $ref: "#/components/responses/Indisponivel"
+  /v1/traducoes:
+    post:
+      operationId: traduzirSelecao
+      summary: Traduz texto enviado após acionamento explícito
+      parameters:
+        - $ref: "#/components/parameters/IdDispositivoAnonimo"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitacaoTraducao"
+      responses:
+        "200":
+          description: Texto traduzido; resposta não é armazenada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoTraducao"
+        "400":
+          $ref: "#/components/responses/RequisicaoInvalida"
+        "413":
+          description: Corpo da solicitação maior que o limite permitido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erro"
+        "429":
+          description: Cota diária esgotada ou limite de requisições excedido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erro"
+        "503":
+          $ref: "#/components/responses/Indisponivel"
+  /v1/traducoes-ocr:
+    post:
+      operationId: reconhecerETraduzirRegiao
+      summary: Reconhece e traduz a imagem da região escolhida pelo usuário
+      description: >-
+        O cliente só envia a região depois que o usuário inicia o OCR e confirma
+        a área. A imagem é processada em memória e descartada ao terminar.
+      parameters:
+        - $ref: "#/components/parameters/IdDispositivoAnonimo"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [imagem, idiomaDestino]
+              properties:
+                imagem:
+                  type: string
+                  format: binary
+                  description: PNG, JPEG ou WebP, até 5 MB.
+                idiomaDestino:
+                  $ref: "#/components/schemas/CodigoIdioma"
+      responses:
+        "200":
+          description: Texto reconhecido e tradução; imagem não é armazenada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoOcrTraducao"
+        "400":
+          $ref: "#/components/responses/RequisicaoInvalida"
+        "413":
+          description: Imagem maior que o limite permitido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erro"
+        "422":
+          description: Imagem inválida ou nenhum texto reconhecível.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erro"
+        "429":
+          description: Cota diária esgotada ou limite de requisições excedido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erro"
+        "503":
+          $ref: "#/components/responses/Indisponivel"
+components:
+  parameters:
+    IdDispositivoAnonimo:
+      name: X-Identificador-Dispositivo
+      in: header
+      required: true
+      description: >-
+        MachineGuid da instalação atual do Windows, enviado somente por HTTPS.
+        A API calcula seu HMAC e descarta o valor bruto; não é uma credencial de
+        autenticação.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    CodigoIdioma:
+      type: string
+      minLength: 2
+      maxLength: 8
+      pattern: "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$"
+      examples: [PT, EN, PT-BR]
+    SolicitacaoTraducao:
+      type: object
+      additionalProperties: false
+      required: [texto, idiomaDestino]
+      properties:
+        texto:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        idiomaDestino:
+          $ref: "#/components/schemas/CodigoIdioma"
+    Cota:
+      type: object
+      required: [limiteDiario, traducoesConcluidas, restantes, renovaEm]
+      properties:
+        limiteDiario:
+          type: integer
+          const: 20
+        traducoesConcluidas:
+          type: integer
+          minimum: 0
+          maximum: 20
+        restantes:
+          type: integer
+          minimum: 0
+          maximum: 20
+        renovaEm:
+          type: string
+          format: date-time
+    ResultadoTraducao:
+      type: object
+      required: [textoOriginal, textoTraduzido, idiomaOrigemDetectado, idiomaDestino, cota]
+      properties:
+        textoOriginal:
+          type: string
+        textoTraduzido:
+          type: string
+        idiomaOrigemDetectado:
+          $ref: "#/components/schemas/CodigoIdioma"
+        idiomaDestino:
+          $ref: "#/components/schemas/CodigoIdioma"
+        cota:
+          $ref: "#/components/schemas/Cota"
+    ResultadoOcrTraducao:
+      allOf:
+        - $ref: "#/components/schemas/ResultadoTraducao"
+        - type: object
+          required: [textoReconhecido]
+          properties:
+            textoReconhecido:
+              type: string
+    Erro:
+      type: object
+      required: [codigo, mensagem, idRequisicao]
+      properties:
+        codigo:
+          type: string
+          enum:
+            - REQUISICAO_INVALIDA
+            - COTA_ESGOTADA
+            - LIMITE_REQUISICOES
+            - NENHUM_TEXTO_DETECTADO
+            - IMAGEM_NAO_SUPORTADA
+            - CORPO_MAIOR_LIMITE
+            - TRADUCAO_INDISPONIVEL
+            - OCR_INDISPONIVEL
+            - ERRO_INTERNO
+        mensagem:
+          type: string
+          description: Mensagem clara em português, sem detalhes internos.
+        idRequisicao:
+          type: string
+          format: uuid
+        renovaEm:
+          type: string
+          format: date-time
+          description: Próxima renovação UTC; presente quando codigo é COTA_ESGOTADA.
+  responses:
+    RequisicaoInvalida:
+      description: Entrada inválida.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+    LimiteRequisicoes:
+      description: Limite de requisições excedido.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+    Indisponivel:
+      description: API ou dependência indisponível.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
