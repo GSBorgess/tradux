@@ -27,7 +27,7 @@ description: "Tarefas executáveis para a funcionalidade de tradução de seleç
 
 **Objetivo**: Entregar os contratos, a infraestrutura da API e os componentes comuns de tradução e cota antes dos fluxos de usuário.
 
-- [ ] T007 [P] Definir schemas Zod compartilhados para códigos de idioma, cota, resultados e erros conforme `specs/001-traducao-selecao-tela/contracts/api-openapi.yaml` em `packages/contracts/src/index.ts`
+- [X] T007 [P] Definir schemas Zod compartilhados para códigos de idioma, cota, resultados e erros conforme `specs/001-traducao-selecao-tela/contracts/api-openapi.yaml` em `packages/contracts/src/index.ts`
 - [ ] T008 Configurar validação de ambiente, criação do Fastify, rate limit, limites de payload e redação de logs sem corpos nem `MachineGuid` bruto em `apps/api/src/app.ts` e `apps/api/src/plugins/`
 - [ ] T009 Definir `CotaAnonima` por HMAC do identificador do Windows, com `traducoesConcluidas` inteiro entre 0 e 20, `reservasAtivas` inteiro entre 0 e 20, `traducoesConcluidas + reservasAtivas <= 20`, e `ReservaDeCota` com estado `reservada`, `consumida` ou `liberada` em `apps/api/prisma/schema.prisma`
 - [ ] T010 Implementar migração PostgreSQL e índices para cota diária UTC e reservas sem conteúdo submetido em `apps/api/prisma/migrations/`
