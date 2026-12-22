@@ -29,7 +29,7 @@ description: "Tarefas executáveis para a funcionalidade de tradução de seleç
 
 - [X] T007 [P] Definir schemas Zod compartilhados para códigos de idioma, cota, resultados e erros conforme `specs/001-traducao-selecao-tela/contracts/api-openapi.yaml` em `packages/contracts/src/index.ts`
 - [X] T008 Configurar validação de ambiente, criação do Fastify, rate limit, limites de payload e redação de logs sem corpos nem `MachineGuid` bruto em `apps/api/src/app.ts` e `apps/api/src/plugins/`
-- [ ] T009 Definir `CotaAnonima` por HMAC do identificador do Windows, com `traducoesConcluidas` inteiro entre 0 e 20, `reservasAtivas` inteiro entre 0 e 20, `traducoesConcluidas + reservasAtivas <= 20`, e `ReservaDeCota` com estado `reservada`, `consumida` ou `liberada` em `apps/api/prisma/schema.prisma`
+- [X] T009 Definir `CotaAnonima` por HMAC do identificador do Windows, com `traducoesConcluidas` inteiro entre 0 e 20, `reservasAtivas` inteiro entre 0 e 20, `traducoesConcluidas + reservasAtivas <= 20`, e `ReservaDeCota` com estado `reservada`, `consumida` ou `liberada` em `apps/api/prisma/schema.prisma`
 - [ ] T010 Implementar migração PostgreSQL e índices para cota diária UTC e reservas sem conteúdo submetido em `apps/api/prisma/migrations/`
 - [ ] T011 [P] Testar concorrência, limite diário de 20 por identificador do Windows, isolamento entre identificadores, renovação UTC e liberação de reserva usando PostgreSQL Testcontainers em `apps/api/tests/integration/quota.test.ts`
 - [ ] T012 Implementar HMAC do identificador do Windows e reserva, consumo, liberação e expiração atômicos da cota em `apps/api/src/modules/quota/quota.repository.ts` e `apps/api/src/modules/quota/quota.service.ts`
