@@ -24,6 +24,18 @@ afterEach(async () => {
 });
 
 describe("formato público de erros", () => {
+  it("não expõe detalhes de rotas inexistentes", async () => {
+    const resposta = await criarAppTeste().inject({
+      method: "GET",
+      url: "/rota-inexistente",
+    });
+    const erro = erroSchema.parse(resposta.json());
+
+    expect(resposta.statusCode).toBe(404);
+    expect(erro.codigo).toBe("REQUISICAO_INVALIDA");
+    expect(erro.mensagem).toBeTruthy();
+  });
+
   it("não expõe detalhes de erros internos e inclui o contrato público", async () => {
     const app = criarAppTeste();
     const detalheInterno = "Falha interna com credencial privada";

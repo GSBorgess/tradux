@@ -35,7 +35,7 @@ description: "Tarefas executáveis para a funcionalidade de tradução de seleç
 - [X] T012 Implementar HMAC do identificador do Windows e reserva, consumo, liberação e expiração atômicos da cota em `apps/api/src/modules/quota/quota.repository.ts` e `apps/api/src/modules/quota/quota.service.ts`
 - [X] T013 Implementar adaptador DeepL no servidor e serviço comum de tradução com detecção automática do idioma de origem em `apps/api/src/integrations/deepl/translator.ts` e `apps/api/src/modules/translation/translation.service.ts`
 - [X] T014 [P] Testar respostas de saúde e formato público de erros sem expor detalhes internos em `apps/api/tests/integration/health.test.ts` e `apps/api/tests/unit/errors.test.ts`
-- [ ] T015 Implementar rota `GET /saude`, tratamento de erros e encerramento seguro do Fastify em `apps/api/src/routes/health.route.ts` e `apps/api/src/app.ts`
+- [X] T015 Implementar rota `GET /saude`, tratamento de erros e encerramento seguro do Fastify em `apps/api/src/routes/health.route.ts`, `apps/api/src/app.ts` e `apps/api/src/server.ts`
 - [ ] T016 Criar o processo principal, o preload isolado e a estrutura React/Vite com sandbox e validação de origem IPC em `apps/desktop/src/main/index.ts`, `apps/desktop/src/preload/index.ts` e `apps/desktop/src/renderer/`
 
 **Ponto de verificação**: contratos, cota e infraestrutura comuns estão disponíveis; histórias podem começar.
