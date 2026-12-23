@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { PrismaClient } from "@prisma/client";
+import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { criarServicoDeCota } from "../../src/modules/quota/quota.service.js";
@@ -139,5 +140,62 @@ describe("cota diária anônima", () => {
         agora: INSTANTE_UTC,
       }),
     ).resolves.toBeDefined();
+  });
+
+  it("armazena somente o HMAC e libera reservas expiradas atomicamente", async () => {
+    const identificadorWindows = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    const servicoComExpiracao = criarServicoDeCota({
+      prisma,
+      segredo: SEGREDO_HMAC,
+      duracaoReservaMs: 1_000,
+    });
+    const agora = new Date("2026-12-23T12:00:00.000Z");
+    const expirada = await servicoComExpiracao.reservar({
+      identificadorWindows,
+      agora,
+    });
+
+    await servicoComExpiracao.reservar({
+      identificadorWindows,
+      agora: new Date(agora.getTime() + 1_001),
+    });
+
+    const cotas = await prisma.cotaAnonima.findMany();
+    const reservas = await prisma.reservaDeCota.findMany({ orderBy: { criadoEm: "asc" } });
+    const hashEsperado = createHmac("sha256", SEGREDO_HMAC)
+      .update(identificadorWindows)
+      .digest("hex");
+
+    expect(cotas).toHaveLength(1);
+    expect(cotas[0]).toMatchObject({
+      hashDispositivoWindows: hashEsperado,
+      reservasAtivas: 1,
+      traducoesConcluidas: 0,
+    });
+    expect(cotas[0].hashDispositivoWindows).not.toContain(identificadorWindows);
+    expect(reservas.find(({ id }) => id === expirada.id)?.estado).toBe("liberada");
+    expect(reservas.filter(({ estado }) => estado === "reservada")).toHaveLength(1);
+  });
+
+  it("remove cotas antigas sem reservas ativas após expirar reservas", async () => {
+    const servicoComExpiracao = criarServicoDeCota({
+      prisma,
+      segredo: SEGREDO_HMAC,
+      duracaoReservaMs: 1_000,
+    });
+    const identificadorWindows = "0f8fad5b-d9cb-469f-a165-70867728950e";
+
+    await servicoComExpiracao.reservar({
+      identificadorWindows,
+      agora: new Date("2026-12-23T23:59:59.000Z"),
+    });
+    await servicoComExpiracao.reservar({
+      identificadorWindows,
+      agora: new Date("2026-12-24T00:00:00.001Z"),
+    });
+
+    const cotas = await prisma.cotaAnonima.findMany();
+    expect(cotas).toHaveLength(1);
+    expect(cotas[0].dataUtc.toISOString()).toBe("2026-12-24T00:00:00.000Z");
   });
 });
