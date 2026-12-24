@@ -1,12 +1,14 @@
 import { app, BrowserWindow, ipcMain } from "electron";
 import { join } from "node:path";
 import { isTrustedIpcSender, isTrustedRendererUrl } from "./ipc-security.js";
+import { SelectionMonitor } from "./selection-monitor.js";
 
 const isDevelopment = process.argv.includes("--dev");
 const developmentRendererUrl = "http://127.0.0.1:5173/";
 const rendererFilePath = join(app.getAppPath(), "dist", "renderer", "index.html");
 
 let mainWindow: BrowserWindow | null = null;
+let selectionMonitor: SelectionMonitor | null = null;
 
 function registerIpcHandlers(): void {
   ipcMain.handle("app:get-version", (event) => {
@@ -67,6 +69,27 @@ async function createWindow(): Promise<void> {
   }
 }
 
+function startSelectionMonitoring(): void {
+  if (process.platform !== "win32") {
+    return;
+  }
+
+  selectionMonitor = new SelectionMonitor({
+    onSelectionBounds: (bounds) => {
+      const window = mainWindow;
+      if (window && !window.isDestroyed()) {
+        window.webContents.send("selection:bounds", bounds);
+      }
+    },
+    onError: handleStartupError,
+  });
+}
+
+function stopSelectionMonitoring(): void {
+  selectionMonitor?.stop();
+  selectionMonitor = null;
+}
+
 app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) {
     void createWindow().catch(handleStartupError);
@@ -79,7 +102,10 @@ app.on("window-all-closed", () => {
   }
 });
 
+app.on("before-quit", stopSelectionMonitoring);
+
 function handleStartupError(error: unknown): void {
+  stopSelectionMonitoring();
   console.error("Falha ao iniciar o aplicativo desktop:", error);
   app.exit(1);
 }
@@ -90,4 +116,5 @@ void app
     registerIpcHandlers();
     return createWindow();
   })
+  .then(startSelectionMonitoring)
   .catch(handleStartupError);
