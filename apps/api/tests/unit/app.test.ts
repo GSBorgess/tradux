@@ -125,6 +125,18 @@ describe("limites da aplicação", () => {
     expect(resposta.statusCode).toBe(413);
     expect(erro.codigo).toBe("CORPO_MAIOR_LIMITE");
   });
+
+  it("rejeita traduções sem identificador do Windows antes de acessar o banco", async () => {
+    const app = criarAppTeste();
+    const resposta = await app.inject({
+      method: "POST",
+      url: "/v1/traducoes",
+      payload: { texto: "Olá", idiomaDestino: "PT" },
+    });
+
+    expect(resposta.statusCode).toBe(400);
+    expect(erroSchema.parse(resposta.json()).codigo).toBe("REQUISICAO_INVALIDA");
+  });
 });
 
 describe("encerramento seguro", () => {

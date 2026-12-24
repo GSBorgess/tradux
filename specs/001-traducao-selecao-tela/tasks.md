@@ -53,7 +53,7 @@ description: "Tarefas executáveis para a funcionalidade de tradução de seleç
 
 ### Implementação da História de Usuário 1
 
-- [ ] T019 [US1] Implementar `POST /v1/traducoes` sem exigir conta, validando contrato e o identificador do Windows, reservando cota anônima e liberando-a em falhas em `apps/api/src/modules/translation/translation.route.ts`
+- [X] T019 [US1] Implementar `POST /v1/traducoes` sem exigir conta, validando contrato e o identificador do Windows, reservando cota anônima e liberando-a em falhas em `apps/api/src/modules/translation/translation.route.ts`
 - [ ] T020 [US1] Implementar a ponte UI Automation para acompanhar apenas bounds, consultar o texto selecionado somente após solicitação explícita e fornecer o `MachineGuid` ao processo principal sem expô-lo ao renderer em `native/windows-selection-bridge/Program.cs`
 - [ ] T021 [US1] Integrar o auxiliar ao processo principal e publicar bounds da seleção sem ler seu texto em `apps/desktop/src/main/selection-monitor.ts`
 - [ ] T022 [US1] Expor métodos IPC tipados e validados para bounds, leitura explícita e solicitação de tradução em `apps/desktop/src/preload/index.ts`
