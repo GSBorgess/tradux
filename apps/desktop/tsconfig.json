@@ -5,5 +5,11 @@
     "types": ["node"],
     "jsx": "react-jsx"
   },
-  "include": ["vite.config.ts", "src/renderer/**/*.ts", "src/renderer/**/*.tsx"]
+  "include": [
+    "vite.config.ts",
+    "vitest.config.ts",
+    "src/renderer/**/*.ts",
+    "src/renderer/**/*.tsx",
+    "tests/**/*.tsx"
+  ]
 }

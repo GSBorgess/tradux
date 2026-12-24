@@ -49,7 +49,7 @@ description: "Tarefas executáveis para a funcionalidade de tradução de seleç
 ### Testes da História de Usuário 1
 
 - [X] T017 [P] [US1] Testar a rota de tradução, validação, resposta do DeepL, consumo/liberação da cota e acesso sem conta em `apps/api/tests/integration/translations.test.ts`
-- [ ] T018 [P] [US1] Testar botão flutuante, envio somente após clique, cancelamento sem envio, painel de resultado e configuração de idioma em `apps/desktop/tests/unit/selection-flow.test.tsx`
+- [X] T018 [P] [US1] Testar botão flutuante, envio somente após clique, cancelamento sem envio, painel de resultado e configuração de idioma em `apps/desktop/tests/unit/selection-flow.test.tsx`
 
 ### Implementação da História de Usuário 1
 
