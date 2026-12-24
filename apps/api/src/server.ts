@@ -1,5 +1,12 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { criarAplicacao, registrarEncerramentoSeguro } from "./app.js";
 import { validarAmbiente } from "./plugins/environment.js";
+
+const arquivoAmbiente = fileURLToPath(new URL("../.env", import.meta.url));
+if (existsSync(arquivoAmbiente)) {
+  process.loadEnvFile(arquivoAmbiente);
+}
 
 const configuracao = validarAmbiente();
 const app = criarAplicacao();
