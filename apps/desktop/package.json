@@ -7,8 +7,12 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build:renderer": "vite build",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build": "npm run build:electron && npm run build:renderer",
     "start": "electron .",
-    "package:win": "npm run build:renderer && electron-builder --win"
+    "start:dev": "electron . --dev",
+    "test:unit": "npm run build:electron && node --test tests/renderer-origin.test.mjs",
+    "package:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "react": "^19.0.0",
