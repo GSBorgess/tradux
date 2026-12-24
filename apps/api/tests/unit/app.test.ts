@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { criarAplicacao } from "../../src/app.js";
+import { EventEmitter } from "node:events";
+import { erroSchema } from "@tradutor/contracts";
+import {
+  criarAplicacao,
+  registrarEncerramentoSeguro,
+} from "../../src/app.js";
 import { validarAmbiente } from "../../src/plugins/environment.js";
 
 const ambienteValido = {
@@ -93,8 +98,11 @@ describe("limites da aplicação", () => {
     }
 
     const resposta = await app.inject({ method: "GET", url: "/limite-teste" });
+    const erro = erroSchema.parse(resposta.json());
+
     expect(resposta.statusCode).toBe(429);
-    expect(resposta.json().message).toContain("Limite de requisições");
+    expect(erro.codigo).toBe("LIMITE_REQUISICOES");
+    expect(erro.mensagem).toContain("Limite de requisições");
   });
 
   it("rejeita corpos maiores que o limite configurado", async () => {
@@ -112,7 +120,31 @@ describe("limites da aplicação", () => {
       headers: { "content-type": "application/json" },
       payload: corpoGrande,
     });
+    const erro = erroSchema.parse(resposta.json());
 
     expect(resposta.statusCode).toBe(413);
+    expect(erro.codigo).toBe("CORPO_MAIOR_LIMITE");
+  });
+});
+
+describe("encerramento seguro", () => {
+  it("fecha a aplicação ao receber SIGTERM e remove os listeners", async () => {
+    const app = criarAppTeste();
+    const sinais = new EventEmitter();
+    let resolverFechamento!: () => void;
+    const fechado = new Promise<void>((resolve) => {
+      resolverFechamento = resolve;
+    });
+
+    registrarEncerramentoSeguro(app, sinais);
+    app.addHook("onClose", async () => {
+      resolverFechamento();
+    });
+    sinais.emit("SIGTERM");
+    await fechado;
+
+    expect(sinais.listenerCount("SIGINT")).toBe(0);
+    expect(sinais.listenerCount("SIGTERM")).toBe(0);
+    aplicacoes.splice(aplicacoes.indexOf(app), 1);
   });
 });
