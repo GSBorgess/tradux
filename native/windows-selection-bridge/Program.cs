@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Text.Json;
@@ -115,12 +116,12 @@ internal static class Program
         foreach (var range in textPattern.GetSelection())
         {
             var rectangles = range.GetBoundingRectangles();
-            for (var index = 0; index + 3 < rectangles.Length; index += 4)
+            foreach (var rectangle in rectangles)
             {
-                var x = rectangles[index];
-                var y = rectangles[index + 1];
-                var width = rectangles[index + 2];
-                var height = rectangles[index + 3];
+                var x = rectangle.X;
+                var y = rectangle.Y;
+                var width = rectangle.Width;
+                var height = rectangle.Height;
 
                 if (double.IsFinite(x) && double.IsFinite(y) &&
                     double.IsFinite(width) && double.IsFinite(height) &&

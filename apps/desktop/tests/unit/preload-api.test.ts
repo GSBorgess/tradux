@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   validateBounds,
@@ -6,6 +8,15 @@ import {
 } from "../../src/preload/ipc-validation";
 
 describe("validação da API IPC do preload", () => {
+  it("não depende de arquivos locais em runtime dentro do sandbox", () => {
+    const preload = readFileSync(
+      resolve(process.cwd(), "dist/preload/index.cjs"),
+      "utf8",
+    );
+
+    expect(preload).not.toMatch(/require\(["']\.\//);
+  });
+
   it("aceita bounds válidos e seleção ausente", () => {
     expect(
       validateBounds({ x: -20, y: 7, width: 120, height: 24 }),
