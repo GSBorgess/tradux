@@ -23,6 +23,23 @@ function registerIpcHandlers(): void {
 
     return app.getVersion();
   });
+
+  ipcMain.handle("selection:read", (event) => {
+    const window = mainWindow;
+
+    if (
+      !window ||
+      !isTrustedIpcSender(event, window, isDevelopment, rendererFilePath)
+    ) {
+      throw new Error("Origem IPC não confiável.");
+    }
+
+    if (!selectionMonitor) {
+      throw new Error("O monitor de seleção não está disponível.");
+    }
+
+    return selectionMonitor.readSelection();
+  });
 }
 
 async function createWindow(): Promise<void> {

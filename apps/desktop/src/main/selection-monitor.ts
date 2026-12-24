@@ -1,5 +1,6 @@
 import { app } from "electron";
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { createInterface } from "node:readline";
@@ -122,10 +123,17 @@ export class SelectionMonitor {
   private stopped = false;
   private failed = false;
   private machineGuid: string | null = null;
+  private readonly pendingSelectionReads = new Map<
+    string,
+    { resolve(text: string): void; reject(error: Error): void }
+  >();
 
   constructor(private readonly callbacks: SelectionMonitorCallbacks) {
     this.child.stderr.resume();
     this.output.on("line", (line) => this.handleLine(line));
+    this.child.stdin.on("error", () => {
+      this.fail(new Error("Não foi possível solicitar a leitura da seleção."));
+    });
     this.child.on("error", () => {
       this.fail(new Error("Não foi possível iniciar o auxiliar de seleção do Windows."));
     });
@@ -144,6 +152,30 @@ export class SelectionMonitor {
     return this.machineGuid;
   }
 
+  readSelection(): Promise<string> {
+    if (this.stopped || this.failed) {
+      return Promise.reject(
+        new Error("O monitor de seleção não está disponível."),
+      );
+    }
+
+    const requestId = randomUUID();
+    return new Promise((resolve, reject) => {
+      this.pendingSelectionReads.set(requestId, { resolve, reject });
+      this.child.stdin.write(
+        `${JSON.stringify({ type: "readSelection", requestId })}\n`,
+        (error) => {
+          if (!error) {
+            return;
+          }
+
+          this.pendingSelectionReads.delete(requestId);
+          reject(new Error("Não foi possível solicitar a leitura da seleção."));
+        },
+      );
+    });
+  }
+
   stop(): void {
     if (this.stopped) {
       return;
@@ -151,6 +183,10 @@ export class SelectionMonitor {
 
     this.stopped = true;
     this.output.close();
+    for (const { reject } of this.pendingSelectionReads.values()) {
+      reject(new Error("O monitor de seleção foi encerrado."));
+    }
+    this.pendingSelectionReads.clear();
     if (
       this.child.pid !== undefined &&
       this.child.exitCode === null &&
@@ -198,6 +234,38 @@ export class SelectionMonitor {
               ? error
               : new Error("O auxiliar retornou bounds de seleção inválidos."),
           );
+        }
+        return;
+      case "selectionText":
+        if (typeof candidate.requestId !== "string") {
+          this.fail(
+            new Error("O auxiliar retornou uma resposta de seleção inválida."),
+          );
+          return;
+        }
+
+        {
+          const pending = this.pendingSelectionReads.get(candidate.requestId);
+          if (!pending) {
+            return;
+          }
+
+          this.pendingSelectionReads.delete(candidate.requestId);
+          if (
+            typeof candidate.text === "string" &&
+            candidate.text.trim().length > 0 &&
+            candidate.text.length <= 20_000
+          ) {
+            pending.resolve(candidate.text);
+          } else {
+            pending.reject(
+              new Error(
+                candidate.error === "NO_SELECTION"
+                  ? "Nenhum texto está selecionado."
+                  : "O texto selecionado não pôde ser lido.",
+              ),
+            );
+          }
         }
         return;
       case "bridgeError":

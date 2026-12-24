@@ -8,6 +8,6 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "include": ["src/main/**/*.ts", "src/preload/**/*.cts"],
+  "include": ["src/main/**/*.ts", "src/preload/**/*.ts", "src/preload/**/*.cts"],
   "exclude": ["dist"]
 }
