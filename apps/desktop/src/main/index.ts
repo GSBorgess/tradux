@@ -1,14 +1,113 @@
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, ipcMain, screen } from "electron";
 import { join } from "node:path";
 import { isTrustedIpcSender, isTrustedRendererUrl } from "./ipc-security.js";
-import { SelectionMonitor } from "./selection-monitor.js";
+import {
+  SelectionMonitor,
+  type SelectionBounds,
+} from "./selection-monitor.js";
 
 const isDevelopment = process.argv.includes("--dev");
 const developmentRendererUrl = "http://127.0.0.1:5173/";
 const rendererFilePath = join(app.getAppPath(), "dist", "renderer", "index.html");
+const floatingWindowSize = { width: 320, height: 72 };
 
 let mainWindow: BrowserWindow | null = null;
+let floatingWindow: BrowserWindow | null = null;
 let selectionMonitor: SelectionMonitor | null = null;
+
+function secureRendererWindow(window: BrowserWindow): void {
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  window.webContents.on("will-navigate", (event, url) => {
+    if (!isTrustedRendererUrl(url, isDevelopment, rendererFilePath)) {
+      event.preventDefault();
+    }
+  });
+  window.webContents.on("will-redirect", (event, url) => {
+    if (!isTrustedRendererUrl(url, isDevelopment, rendererFilePath)) {
+      event.preventDefault();
+    }
+  });
+}
+
+function updateFloatingWindow(bounds: SelectionBounds | null): void {
+  if (!bounds) {
+    floatingWindow?.close();
+    floatingWindow = null;
+    return;
+  }
+
+  const { width, height } = floatingWindowSize;
+  const selectionX = Math.round(bounds.x);
+  const selectionY = Math.round(bounds.y + bounds.height + 8);
+  const { workArea } = screen.getDisplayNearestPoint({
+    x: selectionX,
+    y: selectionY,
+  });
+  const x = Math.max(
+    workArea.x,
+    Math.min(selectionX, workArea.x + workArea.width - width),
+  );
+  const y = Math.max(
+    workArea.y,
+    Math.min(selectionY, workArea.y + workArea.height - height),
+  );
+
+  if (floatingWindow && !floatingWindow.isDestroyed()) {
+    floatingWindow.setBounds({ x, y, width, height });
+    if (!floatingWindow.isVisible()) {
+      floatingWindow.showInactive();
+    }
+    return;
+  }
+
+  const window = new BrowserWindow({
+    ...floatingWindowSize,
+    x,
+    y,
+    show: false,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    hasShadow: false,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(app.getAppPath(), "dist", "preload", "index.cjs"),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      webSecurity: true,
+    },
+  });
+
+  floatingWindow = window;
+  secureRendererWindow(window);
+  window.on("ready-to-show", () => {
+    if (floatingWindow === window) {
+      window.showInactive();
+    }
+  });
+  window.on("closed", () => {
+    if (floatingWindow === window) {
+      floatingWindow = null;
+    }
+  });
+
+  const loadPromise = isDevelopment
+    ? window.loadURL(`${developmentRendererUrl}?floating=1`)
+    : window.loadFile(rendererFilePath, { query: { floating: "1" } });
+  void loadPromise.catch((error: unknown) => {
+    console.error("Falha ao carregar o botão flutuante:", error);
+    if (floatingWindow === window) {
+      window.close();
+    }
+  });
+}
 
 function registerIpcHandlers(): void {
   ipcMain.handle("app:get-version", (event) => {
@@ -61,17 +160,7 @@ async function createWindow(): Promise<void> {
 
   mainWindow = window;
 
-  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  window.webContents.on("will-navigate", (event, url) => {
-    if (!isTrustedRendererUrl(url, isDevelopment, rendererFilePath)) {
-      event.preventDefault();
-    }
-  });
-  window.webContents.on("will-redirect", (event, url) => {
-    if (!isTrustedRendererUrl(url, isDevelopment, rendererFilePath)) {
-      event.preventDefault();
-    }
-  });
+  secureRendererWindow(window);
   window.on("ready-to-show", () => window.show());
   window.on("closed", () => {
     if (mainWindow === window) {
@@ -93,10 +182,7 @@ function startSelectionMonitoring(): void {
 
   selectionMonitor = new SelectionMonitor({
     onSelectionBounds: (bounds) => {
-      const window = mainWindow;
-      if (window && !window.isDestroyed()) {
-        window.webContents.send("selection:bounds", bounds);
-      }
+      updateFloatingWindow(bounds);
     },
     onError: handleStartupError,
   });
