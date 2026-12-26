@@ -7,6 +7,7 @@ import {
   type SelectionBounds,
 } from "./selection-monitor.js";
 import { TranslationClient } from "./translation-client.js";
+import { PreferencesStore } from "./preferences.js";
 
 const isDevelopment = process.argv.includes("--dev");
 const developmentRendererUrl = "http://127.0.0.1:5173/";
@@ -16,6 +17,7 @@ const floatingWindowSize = { width: 320, height: 72 };
 let mainWindow: BrowserWindow | null = null;
 let floatingWindow: BrowserWindow | null = null;
 let selectionMonitor: SelectionMonitor | null = null;
+let preferencesStore: PreferencesStore | null = null;
 const translationClient = new TranslationClient({
   apiUrl: process.env.TRADUX_API_URL,
 });
@@ -126,6 +128,41 @@ function registerIpcHandlers(): void {
     }
 
     return app.getVersion();
+  });
+
+  ipcMain.handle("preferences:get", (event) => {
+    const requestingWindow = [mainWindow, floatingWindow].find(
+      (window) =>
+        window !== null &&
+        isTrustedIpcSender(event, window, isDevelopment, rendererFilePath),
+    );
+
+    if (!requestingWindow) {
+      throw new Error("Origem IPC não confiável.");
+    }
+
+    if (!preferencesStore) {
+      throw new Error("As preferências do aplicativo não estão disponíveis.");
+    }
+
+    return preferencesStore.get();
+  });
+
+  ipcMain.handle("preferences:set-target-language", (event, value: unknown) => {
+    const window = mainWindow;
+
+    if (
+      !window ||
+      !isTrustedIpcSender(event, window, isDevelopment, rendererFilePath)
+    ) {
+      throw new Error("Origem IPC não confiável.");
+    }
+
+    if (!preferencesStore) {
+      throw new Error("As preferências do aplicativo não estão disponíveis.");
+    }
+
+    return preferencesStore.setTargetLanguage(value);
   });
 
   ipcMain.handle("selection:read", (event) => {
@@ -277,6 +314,9 @@ function handleStartupError(error: unknown): void {
 void app
   .whenReady()
   .then(() => {
+    preferencesStore = new PreferencesStore(
+      join(app.getPath("userData"), "preferences.json"),
+    );
     registerIpcHandlers();
     return createWindow();
   })

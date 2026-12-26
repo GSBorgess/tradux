@@ -24,6 +24,8 @@ declare global {
   interface Window {
     tradux: {
       getAppVersion(): Promise<string>;
+      getPreferences(): Promise<{ idiomaDestino: string }>;
+      setTargetLanguage(idiomaDestino: string): Promise<void>;
       onSelectionBounds(
         listener: (bounds: SelectionBounds | null) => void,
       ): () => void;

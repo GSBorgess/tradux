@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { FloatingTranslateButton } from "./components/FloatingTranslateButton.js";
+import { LanguageSettings } from "./components/LanguageSettings.js";
 import { TranslationPanel } from "./components/TranslationPanel.js";
 
 async function translateSelection(): Promise<void> {
-  await window.tradux.translateSelection({ idiomaDestino: "PT" });
+  const preferences = await window.tradux.getPreferences();
+  await window.tradux.translateSelection({
+    idiomaDestino: preferences.idiomaDestino,
+  });
 }
 
 export function App() {
@@ -31,14 +35,29 @@ function MainApp() {
   const [translationError, setTranslationError] = useState<string | null>(null);
   const [selectionBounds, setSelectionBounds] =
     useState<SelectionBounds | null>(null);
+  const [targetLanguage, setTargetLanguage] = useState("PT");
+  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const [savingPreferences, setSavingPreferences] = useState(false);
+  const [preferencesError, setPreferencesError] = useState<string | null>(null);
 
   async function translateAndShowResult(): Promise<void> {
     setTranslationResult(null);
     setTranslationError(null);
 
     try {
+      if (preferencesError) {
+        throw new Error(preferencesError);
+      }
+
+      let idiomaDestino = targetLanguage;
+      if (!preferencesLoaded) {
+        const preferences = await window.tradux.getPreferences();
+        idiomaDestino = preferences.idiomaDestino;
+        setTargetLanguage(idiomaDestino);
+      }
+
       const result = await window.tradux.translateSelection({
-        idiomaDestino: "PT",
+        idiomaDestino,
       });
       setTranslationResult(result);
     } catch (translationFailure) {
@@ -50,6 +69,24 @@ function MainApp() {
     }
   }
 
+  async function saveTargetLanguage(language: string): Promise<void> {
+    setSavingPreferences(true);
+    setPreferencesError(null);
+
+    try {
+      await window.tradux.setTargetLanguage(language);
+      setTargetLanguage(language);
+    } catch (preferenceFailure) {
+      setPreferencesError(
+        preferenceFailure instanceof Error
+          ? preferenceFailure.message
+          : "Não foi possível salvar o idioma de destino.",
+      );
+    } finally {
+      setSavingPreferences(false);
+    }
+  }
+
   useEffect(() => {
     void window.tradux
       .getAppVersion()
@@ -57,6 +94,23 @@ function MainApp() {
       .catch(() => {
         setError("Não foi possível consultar a versão do aplicativo.");
       });
+  }, []);
+
+  useEffect(() => {
+    void window.tradux
+      .getPreferences()
+      .then((preferences) => {
+        setTargetLanguage(preferences.idiomaDestino);
+        setPreferencesError(null);
+      })
+      .catch((preferenceFailure: unknown) => {
+        setPreferencesError(
+          preferenceFailure instanceof Error
+            ? preferenceFailure.message
+            : "Não foi possível carregar o idioma de destino.",
+        );
+      })
+      .finally(() => setPreferencesLoaded(true));
   }, []);
 
   useEffect(
@@ -105,6 +159,13 @@ function MainApp() {
           <p>A interface está pronta para receber os recursos de tradução.</p>
         </div>
       </section>
+
+      <LanguageSettings
+        idiomaDestino={targetLanguage}
+        disabled={!preferencesLoaded || savingPreferences}
+        error={preferencesError}
+        onChange={(language) => void saveTargetLanguage(language)}
+      />
 
       <TranslationPanel result={translationResult} error={translationError} />
 

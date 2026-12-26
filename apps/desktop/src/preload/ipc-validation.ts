@@ -1,3 +1,5 @@
+import { isTargetLanguage, type TargetLanguage } from "../languages.js";
+
 export interface SelectionBounds {
   x: number;
   y: number;
@@ -22,6 +24,10 @@ export interface TranslationResult {
 
 export interface TranslationRequest {
   idiomaDestino: string;
+}
+
+export interface Preferences {
+  idiomaDestino: TargetLanguage;
 }
 
 const languageCodePattern = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
@@ -72,6 +78,22 @@ export function validateTranslationRequest(
     !languageCodePattern.test(value.idiomaDestino)
   ) {
     throw new Error("A solicitação de tradução é inválida.");
+  }
+
+  return { idiomaDestino: value.idiomaDestino };
+}
+
+export function validateTargetLanguage(value: unknown): TargetLanguage {
+  if (!isTargetLanguage(value)) {
+    throw new Error("O idioma de destino selecionado não é suportado.");
+  }
+
+  return value;
+}
+
+export function validatePreferences(value: unknown): Preferences {
+  if (!isRecord(value) || !isTargetLanguage(value.idiomaDestino)) {
+    throw new Error("O processo principal enviou preferências inválidas.");
   }
 
   return { idiomaDestino: value.idiomaDestino };

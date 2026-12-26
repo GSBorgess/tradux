@@ -99,6 +99,42 @@ h2 {
   line-height: 1.5;
 }
 
+.language-settings {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  color: #557268;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.language-settings select {
+  width: 100%;
+  border: 1px solid #cbd9d1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  color: #17231f;
+  font: inherit;
+}
+
+.language-settings select:focus-visible {
+  outline: 3px solid #8cc9ad;
+  outline-offset: 2px;
+}
+
+.language-settings select:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.language-settings [role="alert"] {
+  margin: 0;
+  color: #8d2929;
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .translation-panel {
   display: grid;
   gap: 16px;

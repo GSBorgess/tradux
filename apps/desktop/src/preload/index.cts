@@ -1,7 +1,9 @@
 import { contextBridge, ipcRenderer } from "electron";
 import {
   validateBounds,
+  validatePreferences,
   validateSelectionText,
+  validateTargetLanguage,
   validateTranslationError,
   validateTranslationRequest,
   validateTranslationResult,
@@ -12,6 +14,16 @@ import {
 
 contextBridge.exposeInMainWorld("tradux", {
   getAppVersion: (): Promise<string> => ipcRenderer.invoke("app:get-version"),
+  getPreferences: async () =>
+    validatePreferences(await ipcRenderer.invoke("preferences:get")),
+  setTargetLanguage: async (value: string): Promise<void> => {
+    validatePreferences(
+      await ipcRenderer.invoke(
+        "preferences:set-target-language",
+        validateTargetLanguage(value),
+      ),
+    );
+  },
   onSelectionBounds: (
     listener: (bounds: SelectionBounds | null) => void,
   ): (() => void) => {
