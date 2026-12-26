@@ -81,5 +81,38 @@ export function criarServicoDeCota({
     await alterarEstadoReserva(prisma, id, "liberada", agora);
   }
 
-  return { reservar, consumir, liberar };
+  async function obterResumo(identificadorWindows: string, agora = new Date()) {
+    const dataUtc = new Date(
+      Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate()),
+    );
+    const cota = await prisma.cotaAnonima.findUnique({
+      where: {
+        hashDispositivoWindows_dataUtc: {
+          hashDispositivoWindows: gerarHashDispositivo(identificadorWindows),
+          dataUtc,
+        },
+      },
+      select: { traducoesConcluidas: true, reservasAtivas: true },
+    });
+
+    if (!cota) {
+      throw new Error("A cota diária não foi encontrada após a tradução.");
+    }
+
+    return {
+      limiteDiario: 20 as const,
+      traducoesConcluidas: cota.traducoesConcluidas,
+      restantes:
+        20 - cota.traducoesConcluidas - cota.reservasAtivas,
+      renovaEm: new Date(
+        Date.UTC(
+          agora.getUTCFullYear(),
+          agora.getUTCMonth(),
+          agora.getUTCDate() + 1,
+        ),
+      ).toISOString(),
+    };
+  }
+
+  return { reservar, consumir, liberar, obterResumo };
 }

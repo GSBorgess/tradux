@@ -1,8 +1,12 @@
 import Fastify from "fastify";
 import { randomUUID } from "node:crypto";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@prisma/client";
 import type { CodigoErro } from "@tradutor/contracts";
+import { criarTradutorDeepL } from "./integrations/deepl/translator.js";
 import { validarAmbiente } from "./plugins/environment.js";
 import { registrarRateLimit } from "./plugins/rate-limit.js";
+import { registrarRotaTraducoes } from "./modules/translation/translation.route.js";
 import { registrarRotaSaude } from "./routes/health.route.js";
 
 type InstanciaApi = ReturnType<typeof Fastify>;
@@ -130,6 +134,9 @@ export function criarAplicacao({
   destinoLog,
 }: OpcoesAplicacao = {}): InstanciaApi {
   const configuracao = validarAmbiente(ambiente);
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: configuracao.DATABASE_URL }),
+  });
   const app = Fastify({
     bodyLimit: LIMITE_CORPO_BYTES,
     genReqId: () => randomUUID(),
@@ -158,6 +165,17 @@ export function criarAplicacao({
 
   registrarRateLimit(app);
   registrarRotaSaude(app);
+  registrarRotaTraducoes(app, {
+    prisma,
+    segredoHmac: configuracao.DEVICE_HMAC_SECRET,
+    tradutor: criarTradutorDeepL({
+      authKey: configuracao.DEEPL_AUTH_KEY,
+      apiUrl: configuracao.DEEPL_API_URL,
+    }),
+  });
+  app.addHook("onClose", async () => {
+    await prisma.$disconnect();
+  });
 
   app.setNotFoundHandler((request, reply) =>
     reply.status(404).send({

@@ -27,6 +27,13 @@ Este guia define como validar a implementação após a criação do workspace. 
    npm run desenvolver
    ```
 
+   Antes de iniciar o aplicativo desktop, defina `TRADUX_API_URL` com a origem
+   HTTPS da API, sem caminho adicional:
+
+   ```powershell
+   $env:TRADUX_API_URL = "https://api.seudominio"
+   ```
+
 ## Verificações Automatizadas
 
 Em outro terminal, execute:
