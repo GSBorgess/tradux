@@ -15,6 +15,7 @@
     "package:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
+    "@tradutor/contracts": "^0.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

@@ -58,7 +58,7 @@ description: "Tarefas executáveis para a funcionalidade de tradução de seleç
 - [X] T021 [US1] Integrar o auxiliar ao processo principal e publicar bounds da seleção sem ler seu texto em `apps/desktop/src/main/selection-monitor.ts`
 - [X] T022 [US1] Expor métodos IPC tipados e validados para bounds, leitura explícita e solicitação de tradução em `apps/desktop/src/preload/index.ts`
 - [X] T023 [US1] Implementar botão flutuante posicionado junto à seleção e acionamento explícito em `apps/desktop/src/renderer/components/FloatingTranslateButton.tsx`
-- [ ] T024 [US1] Implementar chamada HTTPS pelo processo principal, enviar `X-Identificador-Dispositivo` e validar os argumentos recebidos do renderer em `apps/desktop/src/main/translation-client.ts`
+- [X] T024 [US1] Implementar chamada HTTPS pelo processo principal, enviar `X-Identificador-Dispositivo` e validar os argumentos recebidos do renderer em `apps/desktop/src/main/translation-client.ts`
 - [ ] T025 [US1] Implementar painel com texto original, tradução, idioma detectado e mensagens claras de erro em `apps/desktop/src/renderer/components/TranslationPanel.tsx`
 - [ ] T026 [US1] Implementar seletor de idioma com padrão `PT` e persistência local das preferências em `apps/desktop/src/renderer/components/LanguageSettings.tsx` e `apps/desktop/src/main/preferences.ts`
 

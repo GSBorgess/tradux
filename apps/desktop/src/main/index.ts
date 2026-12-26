@@ -1,10 +1,12 @@
 import { app, BrowserWindow, ipcMain, screen } from "electron";
 import { join } from "node:path";
 import { isTrustedIpcSender, isTrustedRendererUrl } from "./ipc-security.js";
+import { validateTranslationRequest } from "../preload/ipc-validation.js";
 import {
   SelectionMonitor,
   type SelectionBounds,
 } from "./selection-monitor.js";
+import { TranslationClient } from "./translation-client.js";
 
 const isDevelopment = process.argv.includes("--dev");
 const developmentRendererUrl = "http://127.0.0.1:5173/";
@@ -14,6 +16,9 @@ const floatingWindowSize = { width: 320, height: 72 };
 let mainWindow: BrowserWindow | null = null;
 let floatingWindow: BrowserWindow | null = null;
 let selectionMonitor: SelectionMonitor | null = null;
+const translationClient = new TranslationClient({
+  apiUrl: process.env.TRADUX_API_URL,
+});
 
 function secureRendererWindow(window: BrowserWindow): void {
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -138,6 +143,34 @@ function registerIpcHandlers(): void {
     }
 
     return selectionMonitor.readSelection();
+  });
+
+  ipcMain.handle("translation:request", async (event, value: unknown) => {
+    const window = mainWindow;
+
+    if (
+      !window ||
+      !isTrustedIpcSender(event, window, isDevelopment, rendererFilePath)
+    ) {
+      throw new Error("Origem IPC não confiável.");
+    }
+
+    const request = validateTranslationRequest(value);
+    if (!selectionMonitor) {
+      throw new Error("O monitor de seleção não está disponível.");
+    }
+
+    const identificadorDispositivo = selectionMonitor.getMachineGuid();
+    if (!identificadorDispositivo) {
+      throw new Error("O identificador do Windows ainda não está disponível.");
+    }
+
+    const texto = await selectionMonitor.readSelection();
+    return translationClient.translate({
+      texto,
+      idiomaDestino: request.idiomaDestino,
+      identificadorDispositivo,
+    });
   });
 }
 
