@@ -9,10 +9,11 @@
     "build:renderer": "vite build",
     "build:electron": "tsc -p tsconfig.electron.json && esbuild src/preload/index.cts --bundle --platform=node --format=cjs --external:electron --outfile=dist/preload/index.cjs",
     "build": "npm run build:electron && npm run build:renderer",
+    "build:bridge": "dotnet publish ../../native/windows-selection-bridge/windows-selection-bridge.csproj --configuration Release --runtime win-x64 --self-contained true --output ../../native/windows-selection-bridge/publish/win-x64",
     "start": "electron .",
     "start:dev": "electron . --dev",
     "test:unit": "npm run build:electron && vitest run && node --test tests/renderer-origin.test.mjs",
-    "package:win": "npm run build && electron-builder --win"
+    "package:win": "npm run build && npm run build:bridge && electron-builder --win"
   },
   "dependencies": {
     "@tradutor/contracts": "^0.1.0",
@@ -27,7 +28,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "electron": "^45.8.2",
+    "electron": "45.8.2",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "jsdom": "^26.1.0",
@@ -43,6 +44,12 @@
     "files": [
       "dist/**/*",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../../native/windows-selection-bridge/publish/win-x64",
+        "to": "selection-bridge"
+      }
     ],
     "win": {
       "target": "nsis"

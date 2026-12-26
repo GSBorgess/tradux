@@ -156,7 +156,10 @@ function MainApp() {
         <span className="status-indicator" aria-hidden="true" />
         <div>
           <h2>Aplicativo iniciado</h2>
-          <p>A interface está pronta para receber os recursos de tradução.</p>
+          <p>
+            Selecione texto em um app compatível para ver o botão de tradução.
+            Se ele não aparecer, use Ctrl+Shift+T para copiar e traduzir a seleção.
+          </p>
         </div>
       </section>
 

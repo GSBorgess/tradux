@@ -25,7 +25,9 @@
 Uma pessoa usa o aplicativo no Windows, seleciona texto exposto por um programa compatível e
 aciona o botão flutuante exibido junto à seleção. O texto só é enviado para tradução depois
 do acionamento. O aplicativo detecta o idioma original automaticamente e apresenta a tradução
-em português ou no idioma configurado como destino.
+em português ou no idioma configurado como destino. Quando a seleção não for detectada pela
+acessibilidade do Windows, a pessoa pode usar Ctrl+Shift+T; o aplicativo copia temporariamente
+a seleção, tenta restaurar a área de transferência anterior e inicia a tradução após o atalho.
 
 **Por que esta prioridade**: Esta é a experiência principal da funcionalidade e entrega
 diretamente a tradução rápida em aplicativos compatíveis.
@@ -43,6 +45,9 @@ clicando no botão flutuante e confirmando que a tradução aparece no painel.
    exibido.
 3. **Dado** que o usuário alterou o idioma de destino, **Quando** uma nova seleção é traduzida,
    **Então** o painel apresenta o texto no idioma configurado.
+4. **Dado** que o botão flutuante não aparece em um aplicativo, **Quando** o usuário pressiona
+   Ctrl+Shift+T com texto selecionado e copiável, **Então** o texto é traduzido e o conteúdo
+   anterior da área de transferência é restaurado.
 
 ---
 
@@ -118,6 +123,9 @@ e confirmando o acesso contínuo pelo ícone da bandeja.
 - **RF-003**: O sistema DEVE exibir um botão flutuante junto à seleção reconhecida.
 - **RF-004**: O sistema DEVE enviar o texto selecionado ao backend somente após o usuário
   clicar explicitamente no botão flutuante.
+- **RF-004a**: O sistema DEVE permitir iniciar a leitura e tradução de uma seleção copiável
+  pelo atalho global Ctrl+Shift+T, usar a área de transferência apenas durante essa ação e
+  restaurar seu conteúdo anterior após a leitura.
 - **RF-006**: O sistema DEVE detectar automaticamente o idioma original do texto enviado.
 - **RF-007**: O sistema DEVE usar português como idioma de destino padrão.
 - **RF-008**: O usuário DEVE poder configurar o idioma de destino.

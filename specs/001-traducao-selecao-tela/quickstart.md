@@ -18,9 +18,15 @@ Este guia define como validar a implementação após a criação do workspace. 
    npm ci
    ```
 
-2. Crie `apps/api/.env` a partir do exemplo e configure `DATABASE_URL`, `DEVICE_HMAC_SECRET`, `DEEPL_AUTH_KEY` e `DEEPL_API_URL`. Use PostgreSQL local ou um banco de desenvolvimento dedicado. Mantenha os segredos fora do controle de versão. Os testes automatizados devem substituir os adaptadores externos e não exigem uma chave DeepL.
+2. Compile o auxiliar de seleção do Windows:
 
-3. Execute as migrações locais e inicie o ambiente:
+   ```powershell
+   npm --workspace @tradutor/desktop run build:bridge
+   ```
+
+3. Crie `apps/api/.env` a partir do exemplo e configure `DATABASE_URL`, `DEVICE_HMAC_SECRET`, `DEEPL_AUTH_KEY` e `DEEPL_API_URL`. Use PostgreSQL local ou um banco de desenvolvimento dedicado. Mantenha os segredos fora do controle de versão. Os testes automatizados devem substituir os adaptadores externos e não exigem uma chave DeepL.
+
+4. Execute as migrações locais e inicie o ambiente:
 
    ```powershell
    npm run banco-migrar
@@ -55,7 +61,7 @@ Resultados esperados:
 
 ## Cenários de Aceitação Manuais
 
-1. **Seleção e consentimento**: selecione texto em um aplicativo compatível. Confirme que o botão aparece, que nenhuma requisição é enviada antes do clique e que a tradução aparece no painel depois do clique.
+1. **Seleção e consentimento**: selecione texto em um aplicativo compatível. Confirme que o botão aparece, que nenhuma requisição é enviada antes do clique e que a tradução aparece no painel depois do clique. Se o botão não aparecer, mantenha o texto selecionado e pressione `Ctrl+Shift+T`; confirme a tradução e que o conteúdo anterior da área de transferência foi restaurado.
 2. **Idioma**: altere o idioma de destino, feche e reabra o aplicativo pela bandeja e confirme que a preferência persiste.
 3. **OCR cancelado**: inicie o OCR, cancele a escolha de região e confirme que nenhuma imagem foi enviada.
 4. **OCR com texto**: escolha uma região legível e confirme texto reconhecido e tradução; confirme também que o conteúdo não aparece em logs nem em registros PostgreSQL.

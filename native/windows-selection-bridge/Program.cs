@@ -2,6 +2,8 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Text.Json;
+using System.Threading;
+using System.Windows;
 using System.Windows.Automation;
 using Microsoft.Win32;
 
@@ -22,6 +24,7 @@ internal static class Program
             root,
             TreeScope.Descendants,
             OnTextSelectionChanged);
+        Automation.AddAutomationFocusChangedEventHandler(OnFocusChanged);
 
         try
         {
@@ -39,6 +42,7 @@ internal static class Program
                 TextPattern.TextSelectionChangedEvent,
                 root,
                 OnTextSelectionChanged);
+            Automation.RemoveAutomationFocusChangedEventHandler(OnFocusChanged);
         }
     }
 
@@ -87,6 +91,25 @@ internal static class Program
         if (sender is AutomationElement element)
         {
             PublishSelectionBounds(element);
+        }
+    }
+
+    private static void OnFocusChanged(object sender, AutomationFocusChangedEventArgs eventArgs)
+    {
+        try
+        {
+            var focusedElement = AutomationElement.FocusedElement;
+            if (
+                focusedElement is not null &&
+                focusedElement.TryGetCurrentPattern(TextPattern.Pattern, out _)
+            )
+            {
+                PublishSelectionBounds(focusedElement);
+            }
+        }
+        catch (Exception exception) when (IsAutomationException(exception))
+        {
+            PublishEmptySelectionBounds();
         }
     }
 
@@ -170,6 +193,12 @@ internal static class Program
                 return;
             }
 
+            if (typeElement.GetString() == "copySelection")
+            {
+                CopySelection(requestId);
+                return;
+            }
+
             PublishCommandError(requestId, "UNSUPPORTED_COMMAND");
         }
         catch (JsonException)
@@ -214,6 +243,66 @@ internal static class Program
         }
     }
 
+    private static void CopySelection(string? requestId)
+    {
+        try
+        {
+            Thread.Sleep(100);
+            Clipboard.Clear();
+            var clipboardSequence = GetClipboardSequenceNumber();
+            var inputs = new[]
+            {
+                CreateKeyboardInput(0x11, false),
+                CreateKeyboardInput(0x43, false),
+                CreateKeyboardInput(0x43, true),
+                CreateKeyboardInput(0x11, true),
+            };
+
+            if (SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()) != (uint)inputs.Length)
+            {
+                Publish(new { type = "selectionText", requestId, error = "COPY_UNAVAILABLE" });
+                return;
+            }
+
+            var deadline = Environment.TickCount64 + 1_000;
+            while (Environment.TickCount64 < deadline)
+            {
+                if (GetClipboardSequenceNumber() != clipboardSequence && Clipboard.ContainsText())
+                {
+                    var text = Clipboard.GetText();
+                    if (!string.IsNullOrWhiteSpace(text) && text.Length <= 20_000)
+                    {
+                        Publish(new { type = "selectionText", requestId, text });
+                        return;
+                    }
+                }
+
+                Thread.Sleep(25);
+            }
+
+            Publish(new { type = "selectionText", requestId, error = "NO_SELECTION" });
+        }
+        catch (Exception exception) when (
+            exception is ExternalException or InvalidOperationException)
+        {
+            Publish(new { type = "selectionText", requestId, error = "COPY_UNAVAILABLE" });
+        }
+    }
+
+    private static Input CreateKeyboardInput(ushort virtualKey, bool keyUp) =>
+        new()
+        {
+            Type = 1,
+            Data = new InputUnion
+            {
+                Keyboard = new KeyboardInput
+                {
+                    VirtualKey = virtualKey,
+                    Flags = keyUp ? 0x0002u : 0u,
+                },
+            },
+        };
+
     private static bool IsAutomationException(Exception exception) =>
         exception is ElementNotAvailableException or InvalidOperationException or COMException;
 
@@ -228,4 +317,34 @@ internal static class Program
             Console.Out.Flush();
         }
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Input
+    {
+        public uint Type;
+        public InputUnion Data;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    private struct InputUnion
+    {
+        [FieldOffset(0)]
+        public KeyboardInput Keyboard;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KeyboardInput
+    {
+        public ushort VirtualKey;
+        public ushort ScanCode;
+        public uint Flags;
+        public uint Time;
+        public UIntPtr ExtraInfo;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint count, Input[] inputs, int inputSize);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetClipboardSequenceNumber();
 }

@@ -1,4 +1,11 @@
-import { app, BrowserWindow, ipcMain, screen } from "electron";
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  globalShortcut,
+  ipcMain,
+  screen,
+} from "electron";
 import { join } from "node:path";
 import { isTrustedIpcSender, isTrustedRendererUrl } from "./ipc-security.js";
 import { validateTranslationRequest } from "../preload/ipc-validation.js";
@@ -8,6 +15,7 @@ import {
 } from "./selection-monitor.js";
 import { TranslationClient } from "./translation-client.js";
 import { PreferencesStore } from "./preferences.js";
+import { captureSelectionWithClipboard } from "./clipboard-selection.js";
 
 const isDevelopment = process.argv.includes("--dev");
 const developmentRendererUrl = "http://127.0.0.1:5173/";
@@ -199,17 +207,8 @@ function registerIpcHandlers(): void {
         throw new Error("O monitor de seleção não está disponível.");
       }
 
-      const identificadorDispositivo = selectionMonitor.getMachineGuid();
-      if (!identificadorDispositivo) {
-        throw new Error("O identificador do Windows ainda não está disponível.");
-      }
-
       const texto = await selectionMonitor.readSelection();
-      const result = await translationClient.translate({
-        texto,
-        idiomaDestino: request.idiomaDestino,
-        identificadorDispositivo,
-      });
+      const result = await translateText(texto, request.idiomaDestino);
 
       if (
         requestingWindow === floatingWindow &&
@@ -273,6 +272,81 @@ async function createWindow(): Promise<void> {
   }
 }
 
+async function translateText(texto: string, idiomaDestino: string) {
+  if (!selectionMonitor) {
+    throw new Error("O monitor de seleção não está disponível.");
+  }
+
+  const identificadorDispositivo = selectionMonitor.getMachineGuid();
+  if (!identificadorDispositivo) {
+    throw new Error("O identificador do Windows ainda não está disponível.");
+  }
+
+  return translationClient.translate({
+    texto,
+    idiomaDestino,
+    identificadorDispositivo,
+  });
+}
+
+function showTranslationResult(result: Awaited<ReturnType<typeof translateText>>) {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return;
+  }
+
+  mainWindow.webContents.send("translation:result", result);
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function showTranslationError(error: unknown): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return;
+  }
+
+  mainWindow.webContents.send(
+    "translation:error",
+    error instanceof Error
+      ? error.message
+      : "Não foi possível concluir a tradução. Tente novamente.",
+  );
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+async function translateHotkeySelection(): Promise<void> {
+  try {
+    if (!selectionMonitor || !preferencesStore) {
+      throw new Error("O monitor de seleção ainda não está disponível.");
+    }
+
+    const texto = await captureSelectionWithClipboard(
+      {
+        snapshot: () => clipboard.read(),
+        clear: () => clipboard.clear(),
+        restore: async (snapshot) => {
+          if (snapshot.length === 0) {
+            clipboard.clear();
+          } else {
+            await clipboard.write(snapshot);
+          }
+        },
+      },
+      () => selectionMonitor!.copySelection(),
+    );
+    const { idiomaDestino } = await preferencesStore.get();
+    showTranslationResult(await translateText(texto, idiomaDestino));
+  } catch (error) {
+    showTranslationError(error);
+  }
+}
+
 function startSelectionMonitoring(): void {
   if (process.platform !== "win32") {
     return;
@@ -284,9 +358,22 @@ function startSelectionMonitoring(): void {
     },
     onError: handleStartupError,
   });
+
+  if (
+    !globalShortcut.register("CommandOrControl+Shift+T", () => {
+      void translateHotkeySelection();
+    })
+  ) {
+    showTranslationError(
+      new Error(
+        "O atalho Ctrl+Shift+T não pôde ser registrado; ele pode estar em uso por outro aplicativo.",
+      ),
+    );
+  }
 }
 
 function stopSelectionMonitoring(): void {
+  globalShortcut.unregister("CommandOrControl+Shift+T");
   selectionMonitor?.stop();
   selectionMonitor = null;
 }

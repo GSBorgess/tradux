@@ -153,6 +153,16 @@ export class SelectionMonitor {
   }
 
   readSelection(): Promise<string> {
+    return this.requestSelection("readSelection");
+  }
+
+  copySelection(): Promise<string> {
+    return this.requestSelection("copySelection");
+  }
+
+  private requestSelection(
+    type: "readSelection" | "copySelection",
+  ): Promise<string> {
     if (this.stopped || this.failed) {
       return Promise.reject(
         new Error("O monitor de seleção não está disponível."),
@@ -163,7 +173,7 @@ export class SelectionMonitor {
     return new Promise((resolve, reject) => {
       this.pendingSelectionReads.set(requestId, { resolve, reject });
       this.child.stdin.write(
-        `${JSON.stringify({ type: "readSelection", requestId })}\n`,
+        `${JSON.stringify({ type, requestId })}\n`,
         (error) => {
           if (!error) {
             return;
@@ -261,8 +271,10 @@ export class SelectionMonitor {
             pending.reject(
               new Error(
                 candidate.error === "NO_SELECTION"
-                  ? "Nenhum texto está selecionado."
-                  : "O texto selecionado não pôde ser lido.",
+                  ? "Nenhum texto selecionado ou copiável foi encontrado."
+                  : candidate.error === "COPY_UNAVAILABLE"
+                    ? "Não foi possível copiar texto deste aplicativo. Tente selecionar o texto novamente."
+                    : "O texto selecionado não pôde ser lido.",
               ),
             );
           }
