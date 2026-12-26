@@ -28,6 +28,10 @@ type SelectionApi = {
   getAppVersion: () => Promise<string>;
   getPreferences: () => Promise<{ idiomaDestino: string }>;
   onSelectionBounds: (listener: (bounds: Bounds | null) => void) => () => void;
+  onTranslationResult: (
+    listener: (result: TranslationResult) => void,
+  ) => () => void;
+  onTranslationError: (listener: (message: string) => void) => () => void;
   setTargetLanguage: (language: string) => Promise<void>;
   translateSelection: (request: {
     idiomaDestino: string;
@@ -52,14 +56,28 @@ const selectionBounds: Bounds = { x: 120, y: 80, width: 140, height: 24 };
 describe("fluxo de tradução de seleção", () => {
   let api: SelectionApi;
   let selectionListener: ((bounds: Bounds | null) => void) | undefined;
+  let translationResultListener:
+    | ((result: TranslationResult) => void)
+    | undefined;
+  let translationErrorListener: ((message: string) => void) | undefined;
 
   beforeEach(() => {
     selectionListener = undefined;
+    translationResultListener = undefined;
+    translationErrorListener = undefined;
     api = {
       getAppVersion: vi.fn().mockResolvedValue("0.1.0"),
       getPreferences: vi.fn().mockResolvedValue({ idiomaDestino: "PT" }),
       onSelectionBounds: vi.fn((listener) => {
         selectionListener = listener;
+        return vi.fn();
+      }),
+      onTranslationResult: vi.fn((listener) => {
+        translationResultListener = listener;
+        return vi.fn();
+      }),
+      onTranslationError: vi.fn((listener) => {
+        translationErrorListener = listener;
         return vi.fn();
       }),
       setTargetLanguage: vi.fn().mockResolvedValue(undefined),
@@ -127,6 +145,22 @@ describe("fluxo de tradução de seleção", () => {
     expect(within(panel).getByText("Hello, world!")).toBeVisible();
     expect(within(panel).getByText("Olá, mundo!")).toBeVisible();
     expect(within(panel).getByText(/EN/)).toBeVisible();
+  });
+
+  it("apresenta resultados e erros recebidos do botão flutuante", async () => {
+    render(<App />);
+
+    act(() => translationResultListener?.(result));
+    expect(
+      await screen.findByRole("region", { name: "Resultado da tradução" }),
+    ).toHaveTextContent("Olá, mundo!");
+
+    act(() =>
+      translationErrorListener?.("O serviço de tradução está indisponível."),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "O serviço de tradução está indisponível.",
+    );
   });
 
   it("salva o idioma escolhido e o usa na próxima tradução", async () => {

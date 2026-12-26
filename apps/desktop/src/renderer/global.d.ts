@@ -27,6 +27,10 @@ declare global {
       onSelectionBounds(
         listener: (bounds: SelectionBounds | null) => void,
       ): () => void;
+      onTranslationResult(
+        listener: (result: TranslationResult) => void,
+      ): () => void;
+      onTranslationError(listener: (message: string) => void): () => void;
       readSelection(): Promise<string>;
       translateSelection(request: {
         idiomaDestino: string;

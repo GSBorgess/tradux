@@ -99,6 +99,67 @@ h2 {
   line-height: 1.5;
 }
 
+.translation-panel {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #dfe8e3;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.translation-panel h2,
+.translation-panel h3,
+.translation-panel p {
+  margin: 0;
+}
+
+.translation-panel h2 {
+  font-size: 16px;
+}
+
+.translation-panel h3 {
+  margin-bottom: 6px;
+  color: #557268;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.translation-panel p {
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.translation-panel-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.translation-panel-languages p {
+  display: flex;
+  gap: 6px;
+  color: #63736d;
+  font-size: 12px;
+}
+
+.translation-panel-languages strong {
+  color: #17231f;
+}
+
+.translation-panel-error {
+  border-color: #e7caca;
+  background: #fffafa;
+  color: #8d2929;
+}
+
+.translation-panel-error p {
+  font-size: 13px;
+}
+
 .app-footer {
   margin-top: auto;
   padding-top: 24px;

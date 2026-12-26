@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import {
   validateBounds,
   validateSelectionText,
+  validateTranslationError,
   validateTranslationRequest,
+  validateTranslationResult,
 } from "../../src/preload/ipc-validation";
 
 describe("validação da API IPC do preload", () => {
@@ -58,5 +60,37 @@ describe("validação da API IPC do preload", () => {
         texto: "conteúdo inesperado",
       }),
     ).toThrow("A solicitação de tradução é inválida");
+  });
+
+  it("valida resultados e mensagens recebidos do processo principal", () => {
+    expect(
+      validateTranslationResult({
+        textoOriginal: "Hello",
+        textoTraduzido: "Olá",
+        idiomaOrigemDetectado: "EN",
+        idiomaDestino: "PT",
+        cota: {
+          limiteDiario: 20,
+          traducoesConcluidas: 1,
+          restantes: 19,
+          renovaEm: "2026-12-27T00:00:00.000Z",
+        },
+      }).textoTraduzido,
+    ).toBe("Olá");
+    expect(() =>
+      validateTranslationResult({
+        textoOriginal: "Hello",
+        textoTraduzido: "Olá",
+        idiomaOrigemDetectado: "EN",
+        idiomaDestino: "PT",
+        cota: { limiteDiario: 21 },
+      }),
+    ).toThrow("resultado de tradução inválido");
+    expect(validateTranslationError("Tente novamente.")).toBe(
+      "Tente novamente.",
+    );
+    expect(() => validateTranslationError(" ")).toThrow(
+      "mensagem de erro inválida",
+    );
   });
 });

@@ -88,3 +88,50 @@ export function validateSelectionText(value: unknown): string {
 
   return value;
 }
+
+export function validateTranslationResult(value: unknown): TranslationResult {
+  if (
+    !isRecord(value) ||
+    typeof value.textoOriginal !== "string" ||
+    typeof value.textoTraduzido !== "string" ||
+    typeof value.idiomaOrigemDetectado !== "string" ||
+    !languageCodePattern.test(value.idiomaOrigemDetectado) ||
+    typeof value.idiomaDestino !== "string" ||
+    !languageCodePattern.test(value.idiomaDestino) ||
+    !isRecord(value.cota) ||
+    value.cota.limiteDiario !== 20 ||
+    typeof value.cota.traducoesConcluidas !== "number" ||
+    !Number.isInteger(value.cota.traducoesConcluidas) ||
+    value.cota.traducoesConcluidas < 0 ||
+    value.cota.traducoesConcluidas > 20 ||
+    typeof value.cota.restantes !== "number" ||
+    !Number.isInteger(value.cota.restantes) ||
+    value.cota.restantes < 0 ||
+    value.cota.restantes > 20 ||
+    typeof value.cota.renovaEm !== "string" ||
+    Number.isNaN(Date.parse(value.cota.renovaEm))
+  ) {
+    throw new Error("O processo principal enviou um resultado de tradução inválido.");
+  }
+
+  return {
+    textoOriginal: value.textoOriginal,
+    textoTraduzido: value.textoTraduzido,
+    idiomaOrigemDetectado: value.idiomaOrigemDetectado,
+    idiomaDestino: value.idiomaDestino,
+    cota: {
+      limiteDiario: 20,
+      traducoesConcluidas: value.cota.traducoesConcluidas,
+      restantes: value.cota.restantes,
+      renovaEm: value.cota.renovaEm,
+    },
+  };
+}
+
+export function validateTranslationError(value: unknown): string {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new Error("O processo principal enviou uma mensagem de erro inválida.");
+  }
+
+  return value;
+}

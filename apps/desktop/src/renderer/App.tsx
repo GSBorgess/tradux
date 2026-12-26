@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { FloatingTranslateButton } from "./components/FloatingTranslateButton.js";
+import { TranslationPanel } from "./components/TranslationPanel.js";
 
 async function translateSelection(): Promise<void> {
   await window.tradux.translateSelection({ idiomaDestino: "PT" });
@@ -25,8 +26,29 @@ export function App() {
 function MainApp() {
   const [version, setVersion] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [translationResult, setTranslationResult] =
+    useState<TranslationResult | null>(null);
+  const [translationError, setTranslationError] = useState<string | null>(null);
   const [selectionBounds, setSelectionBounds] =
     useState<SelectionBounds | null>(null);
+
+  async function translateAndShowResult(): Promise<void> {
+    setTranslationResult(null);
+    setTranslationError(null);
+
+    try {
+      const result = await window.tradux.translateSelection({
+        idiomaDestino: "PT",
+      });
+      setTranslationResult(result);
+    } catch (translationFailure) {
+      setTranslationError(
+        translationFailure instanceof Error
+          ? translationFailure.message
+          : "Não foi possível concluir a tradução. Tente novamente.",
+      );
+    }
+  }
 
   useEffect(() => {
     void window.tradux
@@ -42,12 +64,28 @@ function MainApp() {
     [],
   );
 
+  useEffect(() => {
+    const unsubscribeResult = window.tradux.onTranslationResult((result) => {
+      setTranslationError(null);
+      setTranslationResult(result);
+    });
+    const unsubscribeError = window.tradux.onTranslationError((message) => {
+      setTranslationResult(null);
+      setTranslationError(message);
+    });
+
+    return () => {
+      unsubscribeResult();
+      unsubscribeError();
+    };
+  }, []);
+
   return (
     <main className="app-shell">
       {selectionBounds ? (
         <FloatingTranslateButton
           bounds={selectionBounds}
-          onTranslate={translateSelection}
+          onTranslate={translateAndShowResult}
         />
       ) : null}
       <header className="app-header">
@@ -67,6 +105,8 @@ function MainApp() {
           <p>A interface está pronta para receber os recursos de tradução.</p>
         </div>
       </section>
+
+      <TranslationPanel result={translationResult} error={translationError} />
 
       <footer className="app-footer">
         {error ? <p role="status">{error}</p> : <p>{version ? `Versão ${version}` : "Carregando versão..."}</p>}

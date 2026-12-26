@@ -2,7 +2,9 @@ import { contextBridge, ipcRenderer } from "electron";
 import {
   validateBounds,
   validateSelectionText,
+  validateTranslationError,
   validateTranslationRequest,
+  validateTranslationResult,
   type SelectionBounds,
   type TranslationRequest,
   type TranslationResult,
@@ -22,6 +24,24 @@ contextBridge.exposeInMainWorld("tradux", {
   },
   readSelection: async (): Promise<string> =>
     validateSelectionText(await ipcRenderer.invoke("selection:read")),
+  onTranslationResult: (
+    listener: (result: TranslationResult) => void,
+  ): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, value: unknown) => {
+      listener(validateTranslationResult(value));
+    };
+
+    ipcRenderer.on("translation:result", handler);
+    return () => ipcRenderer.removeListener("translation:result", handler);
+  },
+  onTranslationError: (listener: (message: string) => void): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, value: unknown) => {
+      listener(validateTranslationError(value));
+    };
+
+    ipcRenderer.on("translation:error", handler);
+    return () => ipcRenderer.removeListener("translation:error", handler);
+  },
   translateSelection: (
     request: TranslationRequest,
   ): Promise<TranslationResult> =>

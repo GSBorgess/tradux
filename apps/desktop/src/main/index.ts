@@ -146,31 +146,59 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle("translation:request", async (event, value: unknown) => {
-    const window = mainWindow;
+    const requestingWindow = [mainWindow, floatingWindow].find(
+      (window) =>
+        window !== null &&
+        isTrustedIpcSender(event, window, isDevelopment, rendererFilePath),
+    );
 
-    if (
-      !window ||
-      !isTrustedIpcSender(event, window, isDevelopment, rendererFilePath)
-    ) {
+    if (!requestingWindow) {
       throw new Error("Origem IPC não confiável.");
     }
 
-    const request = validateTranslationRequest(value);
-    if (!selectionMonitor) {
-      throw new Error("O monitor de seleção não está disponível.");
-    }
+    try {
+      const request = validateTranslationRequest(value);
+      if (!selectionMonitor) {
+        throw new Error("O monitor de seleção não está disponível.");
+      }
 
-    const identificadorDispositivo = selectionMonitor.getMachineGuid();
-    if (!identificadorDispositivo) {
-      throw new Error("O identificador do Windows ainda não está disponível.");
-    }
+      const identificadorDispositivo = selectionMonitor.getMachineGuid();
+      if (!identificadorDispositivo) {
+        throw new Error("O identificador do Windows ainda não está disponível.");
+      }
 
-    const texto = await selectionMonitor.readSelection();
-    return translationClient.translate({
-      texto,
-      idiomaDestino: request.idiomaDestino,
-      identificadorDispositivo,
-    });
+      const texto = await selectionMonitor.readSelection();
+      const result = await translationClient.translate({
+        texto,
+        idiomaDestino: request.idiomaDestino,
+        identificadorDispositivo,
+      });
+
+      if (
+        requestingWindow === floatingWindow &&
+        mainWindow &&
+        !mainWindow.isDestroyed()
+      ) {
+        mainWindow.webContents.send("translation:result", result);
+      }
+
+      return result;
+    } catch (error) {
+      if (
+        requestingWindow === floatingWindow &&
+        mainWindow &&
+        !mainWindow.isDestroyed()
+      ) {
+        mainWindow.webContents.send(
+          "translation:error",
+          error instanceof Error
+            ? error.message
+            : "Não foi possível concluir a tradução. Tente novamente.",
+        );
+      }
+
+      throw error;
+    }
   });
 }
 
